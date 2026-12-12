@@ -3,7 +3,7 @@
    Caches shell assets for offline support
    ============================================================ */
 
-const CACHE_NAME = 'thanhmovie-v2';
+const CACHE_NAME = 'thanhmovie-v3';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -64,7 +64,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // For app shell: Cache first, fallback to network
+  // For app shell: Network first, fallback to cache (always get latest UI/CSS)
   if (
     url.pathname === '/' ||
     url.pathname.endsWith('.html') ||
@@ -73,16 +73,13 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/icons/')
   ) {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        if (cached) return cached;
-        return fetch(request).then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        });
-      })
+      fetch(request).then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+        }
+        return response;
+      }).catch(() => caches.match(request))
     );
     return;
   }

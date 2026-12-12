@@ -647,7 +647,7 @@ input {
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 18px;
+  border-radius: 22px;
   padding: 10px;
   display: none;
   z-index: var(--z-dropdown);
@@ -2325,6 +2325,12 @@ input {
   outline-offset: 2px;
 }
 
+#search-input:focus,
+#search-input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--accent-primary);
@@ -2550,7 +2556,7 @@ a:focus-visible {
     left: 12px;
     right: 12px;
     width: auto;
-    border-radius: 18px;
+    border-radius: 24px;
     padding: 8px;
   }
 }
