@@ -1791,13 +1791,6 @@ const App = {
     Search.init();
     Utilities.init();
     Router.init();
-
-    const splash = document.getElementById('app-splash');
-    if (splash) {
-      setTimeout(() => {
-        splash.classList.add('hidden');
-      }, 320);
-    }
   }
 };
 
