@@ -447,10 +447,10 @@ input {
   height: 38px;
   background: var(--accent-gradient);
   border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.2rem;
+  display: block;
+  object-fit: cover;
+  overflow: hidden;
+  flex-shrink: 0;
   box-shadow: var(--accent-glow);
   transition: var(--transition);
 }

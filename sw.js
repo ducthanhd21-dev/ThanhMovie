@@ -3,7 +3,7 @@
    Caches shell assets for offline support
    ============================================================ */
 
-const CACHE_NAME = 'thanhmovie-v1';
+const CACHE_NAME = 'thanhmovie-v2';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
