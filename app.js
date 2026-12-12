@@ -519,25 +519,68 @@ const HeroSlider = {
 // ============================================================
 const Player = {
   hlsInstance: null,
+  _currentSource: null,
 
-  initHlsPlayer(url, movie = null, episodeName = null) {
-    const video = document.getElementById('video-player');
+  /**
+   * Replace the <video> element with a fresh node to clear any stuck
+   * MediaSource / audio decoder state that causes crackling audio.
+   */
+  _recreateVideoElement() {
+    const oldVideo = document.getElementById('video-player');
+    if (!oldVideo || !oldVideo.parentNode) return oldVideo;
+
+    oldVideo.pause();
+    oldVideo.ontimeupdate = null;
+    oldVideo.removeAttribute('src');
+    oldVideo.load();
+
+    const freshVideo = document.createElement('video');
+    freshVideo.id = 'video-player';
+    freshVideo.controls = true;
+    freshVideo.playsInline = true;
+    freshVideo.setAttribute('playsinline', '');
+    freshVideo.setAttribute('crossorigin', 'anonymous');
+    freshVideo.style.display = oldVideo.style.display || 'block';
+
+    oldVideo.parentNode.replaceChild(freshVideo, oldVideo);
+    return freshVideo;
+  },
+
+  initHlsPlayer(url, movie = null, episodeName = null, resumeTime = null) {
     const iframe = document.getElementById('iframe-player');
     const loading = document.getElementById('player-loading');
 
-    if (!video) return;
+    this.destroyPlayer();
+    const video = this._recreateVideoElement();
+    if (!video) return false;
+
+    this._currentSource = { type: 'hls', url, movie, episodeName };
 
     if (iframe) iframe.style.display = 'none';
     video.style.display = 'block';
     if (loading) loading.style.display = 'flex';
 
-    this.destroyPlayer();
-
     // Time tracking logic
-    const savedTime = movie ? History.getProgress(movie.slug, episodeName) : 0;
+    const savedTime = resumeTime !== null ? resumeTime : (movie ? History.getProgress(movie.slug, episodeName) : 0);
+    const shouldPromptResume = resumeTime === null;
+
     video.ontimeupdate = () => {
       if (movie && episodeName) {
         History.saveProgress(movie, episodeName, video.currentTime);
+      }
+    };
+
+    const applySavedTime = () => {
+      if (savedTime <= 0) return;
+      if (!shouldPromptResume) {
+        video.currentTime = savedTime;
+        return;
+      }
+      const m = Math.floor(savedTime / 60);
+      const s = Math.floor(savedTime % 60);
+      const timeStr = `${m}:${s < 10 ? '0' + s : s}`;
+      if (confirm(`Bạn đang xem dở tập này ở phút ${timeStr}. Bạn có muốn tiếp tục xem không?`)) {
+        video.currentTime = savedTime;
       }
     };
 
@@ -545,59 +588,67 @@ const Player = {
       const hls = new Hls({
         maxBufferLength: 30,
         maxMaxBufferLength: 60,
-        startLevel: -1
+        startLevel: -1,
+        maxAudioFramesDrift: 2,
+        nudgeOffset: 0.15,
+        nudgeMaxRetry: 5
       });
       this.hlsInstance = hls;
+
+      let networkRetries = 0;
+      let mediaRecoveries = 0;
+      let lastMediaErrorAt = 0;
 
       hls.loadSource(url);
       hls.attachMedia(video);
 
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         if (loading) loading.style.display = 'none';
-        if (savedTime > 0) {
-          const m = Math.floor(savedTime / 60);
-          const s = Math.floor(savedTime % 60);
-          const timeStr = `${m}:${s < 10 ? '0' + s : s}`;
-          if (confirm(`Bạn đang xem dở tập này ở phút ${timeStr}. Bạn có muốn tiếp tục xem không?`)) {
-            video.currentTime = savedTime;
-          }
-        }
+        applySavedTime();
         video.play().catch(() => {});
       });
 
       hls.on(Hls.Events.ERROR, (event, data) => {
-        if (data.fatal) {
-          console.error('HLS fatal error:', data);
-          switch (data.type) {
-            case Hls.ErrorTypes.NETWORK_ERROR:
-              console.log('Network error, trying to recover...');
+        if (!data.fatal) return;
+
+        console.error('HLS fatal error:', data);
+        switch (data.type) {
+          case Hls.ErrorTypes.NETWORK_ERROR:
+            if (networkRetries < 3) {
+              networkRetries++;
               hls.startLoad();
-              break;
-            case Hls.ErrorTypes.MEDIA_ERROR:
-              console.log('Media error, trying to recover...');
-              hls.recoverMediaError();
-              break;
-            default:
-              console.log('Unrecoverable error, falling back to iframe');
+            } else {
               this.destroyPlayer();
-              break;
+            }
+            break;
+          case Hls.ErrorTypes.MEDIA_ERROR: {
+            const now = Date.now();
+            if (mediaRecoveries < 3) {
+              mediaRecoveries++;
+              if (now - lastMediaErrorAt < 5000 && mediaRecoveries >= 2) {
+                hls.swapAudioCodec();
+              }
+              lastMediaErrorAt = now;
+              hls.recoverMediaError();
+            } else {
+              // Hard reset video element at current position to clear stuck decoder
+              const pos = video.currentTime || 0;
+              this.initHlsPlayer(url, movie, episodeName, pos);
+            }
+            break;
           }
+          default:
+            this.destroyPlayer();
+            break;
         }
       });
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = url;
       video.addEventListener('loadedmetadata', () => {
         if (loading) loading.style.display = 'none';
-        if (savedTime > 0) {
-          const m = Math.floor(savedTime / 60);
-          const s = Math.floor(savedTime % 60);
-          const timeStr = `${m}:${s < 10 ? '0' + s : s}`;
-          if (confirm(`Bạn đang xem dở tập này ở phút ${timeStr}. Bạn có muốn tiếp tục xem không?`)) {
-            video.currentTime = savedTime;
-          }
-        }
+        applySavedTime();
         video.play().catch(() => {});
-      });
+      }, { once: true });
     } else {
       if (loading) loading.style.display = 'none';
       return false;
@@ -611,6 +662,7 @@ const Player = {
     const loading = document.getElementById('player-loading');
 
     this.destroyPlayer();
+    this._currentSource = { type: 'iframe', url, movie, episodeName };
 
     if (video) video.style.display = 'none';
     if (iframe) {
@@ -625,6 +677,23 @@ const Player = {
     }
   },
 
+  refreshPlayer() {
+    if (!this._currentSource) return;
+    const { type, url, movie, episodeName } = this._currentSource;
+
+    if (type === 'hls') {
+      const video = document.getElementById('video-player');
+      const pos = video && !isNaN(video.currentTime) ? video.currentTime : 0;
+      this.initHlsPlayer(url, movie, episodeName, pos);
+    } else if (type === 'iframe') {
+      this.initIframePlayer(url, movie, episodeName);
+    }
+
+    if (typeof UI !== 'undefined' && UI.showToast) {
+      UI.showToast('Đã làm mới trình phát!', 'success');
+    }
+  },
+
   destroyPlayer() {
     if (this.hlsInstance) {
       this.hlsInstance.destroy();
@@ -633,6 +702,7 @@ const Player = {
     const video = document.getElementById('video-player');
     if (video) {
       video.pause();
+      video.ontimeupdate = null;
       video.removeAttribute('src');
       video.load();
     }
