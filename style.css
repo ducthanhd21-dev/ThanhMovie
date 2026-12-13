@@ -865,24 +865,46 @@ input {
   gap: 5px;
   cursor: pointer;
   border-radius: var(--radius-md);
-  transition: var(--transition);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease,
+              border-color 0.2s ease,
+              transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mobile-menu-btn:hover {
   background: var(--bg-glass);
 }
 
+.mobile-menu-btn:active {
+  transform: scale(0.9);
+}
+
+.mobile-menu-btn.active {
+  background: rgba(139, 92, 246, 0.14);
+  border-color: rgba(139, 92, 246, 0.35);
+}
+
 .mobile-menu-btn span {
   display: block;
-  width: 22px;
+  width: 20px;
   height: 2px;
   background: var(--text-primary);
   border-radius: var(--radius-full);
-  transition: var(--transition);
+  transform-origin: center;
+  will-change: transform, opacity;
+  transition: transform 0.32s cubic-bezier(0.34, 1.35, 0.64, 1),
+              opacity 0.2s ease,
+              background-color 0.22s ease;
+}
+
+.mobile-menu-btn.active span {
+  background: #fff;
 }
 
 .mobile-menu-btn.active span:nth-child(1) {
-  transform: rotate(45deg) translate(5px, 5px);
+  transform: translateY(7px) rotate(45deg);
 }
 
 .mobile-menu-btn.active span:nth-child(2) {
@@ -891,7 +913,7 @@ input {
 }
 
 .mobile-menu-btn.active span:nth-child(3) {
-  transform: rotate(-45deg) translate(5px, -5px);
+  transform: translateY(-7px) rotate(-45deg);
 }
 
 /* ===================================================
@@ -2454,22 +2476,57 @@ a:focus-visible {
     top: var(--header-height) !important;
     left: 0 !important;
     right: 0 !important;
+    bottom: 0 !important;
     width: 100% !important;
-    height: calc(100vh - var(--header-height)) !important;
-    bottom: auto !important;
-    background: #0a0a0f !important;
+    height: auto !important;
+    background: rgba(10, 10, 18, 0.96) !important;
+    backdrop-filter: blur(22px) !important;
+    -webkit-backdrop-filter: blur(22px) !important;
     z-index: 9999 !important;
-    padding: 0 !important;
+    padding: 8px 0 24px !important;
     overflow-y: auto !important;
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-    transform: translateX(100%) !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    will-change: transform, opacity !important;
+    backface-visibility: hidden !important;
+    -webkit-backface-visibility: hidden !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translate3d(28px, 0, 0) scale(0.985) !important;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.24s ease,
+                visibility 0.34s !important;
     box-shadow: none !important;
     border-left: none !important;
   }
 
   .main-nav.active {
-    transform: translateX(0) !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+    transform: translate3d(0, 0, 0) scale(1) !important;
   }
+
+  .main-nav .nav-links > li {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+  }
+
+  .main-nav.active .nav-links > li {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .main-nav.active .nav-links > li:nth-child(1) { transition-delay: 0.03s; }
+  .main-nav.active .nav-links > li:nth-child(2) { transition-delay: 0.06s; }
+  .main-nav.active .nav-links > li:nth-child(3) { transition-delay: 0.09s; }
+  .main-nav.active .nav-links > li:nth-child(4) { transition-delay: 0.12s; }
+  .main-nav.active .nav-links > li:nth-child(5) { transition-delay: 0.15s; }
+  .main-nav.active .nav-links > li:nth-child(6) { transition-delay: 0.18s; }
+  .main-nav.active .nav-links > li:nth-child(7) { transition-delay: 0.21s; }
+  .main-nav.active .nav-links > li:nth-child(8) { transition-delay: 0.24s; }
 
   .nav-links {
     display: flex !important;
