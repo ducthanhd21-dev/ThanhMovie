@@ -180,11 +180,13 @@ body.cinema-mode .btn-cinema i {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html {
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
   font-size: 16px;
 }
 
@@ -777,6 +779,11 @@ input {
   background: rgba(255, 255, 255, 0.05);
 }
 
+.search-result-item:active {
+  background: rgba(139, 92, 246, 0.14);
+  transform: scale(0.985);
+}
+
 .search-result-poster {
   width: 50px;
   height: 70px;
@@ -1313,8 +1320,12 @@ input {
 }
 
 .movie-card:active {
-  transform: translateY(-4px) scale(1.01);
-  transition: transform 0.12s ease;
+  transform: scale(0.965);
+  border-color: rgba(139, 92, 246, 0.45);
+  box-shadow: 0 6px 22px rgba(139, 92, 246, 0.2);
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.12s ease,
+              box-shadow 0.12s ease;
 }
 
 .card-poster {
@@ -2556,6 +2567,13 @@ a:focus-visible {
 
   .nav-link:not(.dropdown-toggle) i {
     display: none !important;
+  }
+
+  .nav-link:active,
+  .dropdown-toggle:active,
+  .dropdown-menu li a:active {
+    background: rgba(139, 92, 246, 0.14) !important;
+    color: #fff !important;
   }
 
   .nav-dropdown {
