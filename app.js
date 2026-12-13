@@ -781,6 +781,21 @@ const History = {
 const Search = {
   debounceTimer: null,
   isOpen: false,
+  _savedScrollY: 0,
+
+  _lockBodyScroll() {
+    if (window.innerWidth > 1023 || document.body.classList.contains('search-open')) return;
+    this._savedScrollY = window.scrollY || window.pageYOffset || 0;
+    document.body.style.top = `-${this._savedScrollY}px`;
+    document.body.classList.add('search-open');
+  },
+
+  _unlockBodyScroll() {
+    if (!document.body.classList.contains('search-open')) return;
+    document.body.classList.remove('search-open');
+    document.body.style.top = '';
+    window.scrollTo(0, this._savedScrollY);
+  },
 
   init() {
     const searchToggle = document.getElementById('search-toggle');
@@ -835,8 +850,11 @@ const Search = {
 
     this.isOpen = !this.isOpen;
     searchBox.classList.toggle('active', this.isOpen);
-    if (this.isOpen && searchInput) {
-      searchInput.focus();
+    if (this.isOpen) {
+      this._lockBodyScroll();
+      if (searchInput) searchInput.focus();
+    } else {
+      this._unlockBodyScroll();
     }
   },
 
@@ -844,6 +862,7 @@ const Search = {
     const searchBox = document.getElementById('search-box');
     if (searchBox) searchBox.classList.remove('active');
     this.isOpen = false;
+    this._unlockBodyScroll();
     this.hideDropdown();
   },
 
